@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>山在召唤 · When the Mountain Calls</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0d0f14; }
+  body { font-family: "DejaVu Sans Mono", "Noto Sans Mono", monospace; color: #e8e4d8; }
+  #app { width: 1280px; height: 720px; margin: 0 auto; display: flex; flex-direction: column; }
+  header { height: 48px; flex: none; display: flex; align-items: center; gap: 18px;
+    padding: 0 16px; background: #171a21; border-bottom: 1px solid #2a2f3a; }
+  header h1 { font-size: 20px; margin: 0; letter-spacing: 4px; color: #f2c94c; }
+  header .stat { font-size: 15px; color: #9aa0ae; }
+  header .stat b { color: #e8e4d8; font-weight: normal; }
+  #middle { flex: none; height: 544px; display: flex; }
+  #mapwrap { position: relative; width: 896px; height: 544px; flex: none; }
+  #map { display: block; width: 896px; height: 544px; }
+  #overlay { position: absolute; inset: 0; display: none; flex-direction: column;
+    align-items: center; justify-content: center; gap: 10px; text-align: center;
+    background: rgba(13, 15, 20, 0.88); padding: 24px; }
+  #overlay .ov-h1 { font-size: 40px; letter-spacing: 10px; color: #f2c94c; }
+  #overlay .ov-sub { font-size: 15px; color: #9aa0ae; letter-spacing: 2px; }
+  #overlay .ov-line { font-size: 16px; color: #e8e4d8; max-width: 760px; line-height: 1.5; }
+  #overlay .ov-prompt { font-size: 17px; color: #f2c94c; margin-top: 8px; }
+  aside { width: 384px; height: 544px; flex: none; background: #171a21;
+    border-left: 1px solid #2a2f3a; padding: 12px 14px; box-sizing: border-box;
+    overflow: hidden; font-size: 15px; line-height: 1.55; }
+  aside h2 { font-size: 15px; margin: 0 0 4px; color: #f2c94c; letter-spacing: 2px; }
+  aside .box { margin-bottom: 12px; }
+  aside .box p { margin: 2px 0; }
+  #clue { color: #b48ce8; }
+  #gear div { color: #e8e4d8; }
+  #hint { display: none; color: #0d0f14; background: #f2c94c; padding: 6px 8px;
+    border-radius: 3px; font-size: 14px; line-height: 1.5; }
+  #log { color: #9aa0ae; font-size: 13px; }
+  #log div { margin: 2px 0; }
+  #legend { flex: none; height: 48px; display: flex; align-items: center; gap: 16px;
+    padding: 0 16px; background: #11141b; border-top: 1px solid #2a2f3a;
+    font-size: 14px; color: #9aa0ae; }
+  #legend b { color: #e8e4d8; font-weight: normal; }
+  footer { flex: none; height: 80px; padding: 10px 16px; box-sizing: border-box;
+    background: #171a21; border-top: 1px solid #2a2f3a; font-size: 14px; line-height: 1.7; color: #9aa0ae; }
+  footer .keys { color: #e8e4d8; }
+  footer .credits { color: #5a606e; }
+  /* Read aloud, never shown: the status line screen readers announce. */
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>山在召唤</h1>
+    <span class="stat">WHEN THE MOUNTAIN CALLS</span>
+    <span class="stat" id="seed">种子 —</span>
+    <span class="stat" id="region">第 1 / 9 区</span>
+    <span class="stat" id="hp">血 —</span>
+    <span class="stat" id="turns">回合 —</span>
+  </header>
+  <div id="middle">
+    <div id="mapwrap">
+      <canvas id="map" aria-label="山在召唤：ASCII 地图，@ 是你，九个区域的山道"></canvas>
+      <div id="overlay"></div>
+    </div>
+    <aside>
+      <div class="box">
+        <h2>任务</h2>
+        <p id="questName">—</p>
+        <p id="questGoal">—</p>
+        <p id="clue">—</p>
+      </div>
+      <div class="box">
+        <h2>行囊（装备决定打法）</h2>
+        <div id="gear"></div>
+      </div>
+      <div class="box"><div id="hint"></div></div>
+      <div class="box">
+        <h2>山道日志</h2>
+        <div id="log"></div>
+      </div>
+    </aside>
+  </div>
+  <div id="legend">
+    <span><b>@</b> 你</span><span><b>#</b> 山岩</span><span><b>.</b> 山道</span>
+    <span><b>~</b> 水（绳索）</span><span><b>%</b> 碎石（登山镐）</span>
+    <span><b>&gt;</b> <b>&lt;</b> 隘口</span><span><b>H</b> 起点</span>
+    <span><b>T</b> 石碑</span><span><b>*</b> 圣物</span><span><b>&amp;</b> 祭坛</span>
+    <span><b>w</b> 狼 <b>s</b> 蛇 <b>B</b> 山贼 <b>W</b> 雪兽 <b>M</b> 山君</span>
+  </div>
+  <footer>
+    <div class="keys">方向键 / WASD / HJKL 移动 · 撞向敌人就是攻击 · . 等待 · f 火把驱狼 · e 吃草药 · b 吹号角 · p 暂停 · r 重开 · n 换种子</div>
+    <div class="credits">原创 ASCII roguelike · 地图与角色全为手绘 ASCII，无外部素材 · Built for make.fun's “When the Mountain Calls” bounty</div>
+  </footer>
+</div>
+<p id="status" role="status" aria-live="polite"></p>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
